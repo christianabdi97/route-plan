@@ -1,5 +1,5 @@
 // Leaflet wrapper. Leaflet is a global (loaded from cdnjs); without it the map area shows a note.
-let map = null, routeLayer = null, pinLayer = null, pinCb = null, routeCb = null;
+let moved = false, prog = false, routeBounds = null, map = null, routeLayer = null, pinLayer = null, pinCb = null, routeCb = null;
 const dark = () => { const t = document.documentElement.dataset.theme; return t === 'dark' || (t !== 'light' && matchMedia('(prefers-color-scheme: dark)').matches); };
 const css = (v) => getComputedStyle(document.documentElement).getPropertyValue(v).trim();
 
@@ -9,6 +9,8 @@ export function createMap(el) {
   map = L.map(el, { zoomControl: false, attributionControl: true }).setView([-6.9, 108.5], 7);
   L.maplibreGL({ style: 'https://tiles.openfreemap.org/styles/positron', attribution: '&copy; OpenMapTiles &copy; OpenStreetMap contributors &middot; OpenFreeMap' }).addTo(map);
   el.classList.toggle('dark-tiles', dark());
+  moved = false; routeBounds = null;
+  map.on('movestart', () => { if (!prog) moved = true; });
   routeLayer = L.layerGroup().addTo(map);
   pinLayer = L.layerGroup().addTo(map);
   setTimeout(() => map && map.invalidateSize(), 0);
@@ -31,7 +33,8 @@ export function showRoutes(routes, selectedId) {
   }
   const first = routes[0];
   if (first) { dot(first.line[0], 'start').addTo(routeLayer); dot(first.line[first.line.length - 1], 'end').addTo(routeLayer); }
-  if (bounds) map.fitBounds(bounds, { padding: [24, 24] });
+  routeBounds = bounds;
+  if (bounds) { prog = true; map.fitBounds(bounds, { padding: [24, 24], animate: false }); prog = false; }
 }
 
 const pinSvg = (kind) => {
@@ -53,6 +56,13 @@ export function showChargers(list, { picked = [], usable = () => true } = {}) {
     L.marker([c.lat, c.lon], { icon: L.divIcon({ className: 'pin', html: pinSvg(kind), iconSize: [26, 26], iconAnchor: [13, 13] }), title: c.name, keyboard: false })
       .on('click', () => pinCb && pinCb(c.id)).addTo(pinLayer);
   }
+}
+// Fit to route + given pins unless the user panned or zoomed since the last fit.
+export function fitVisible(list) {
+  if (!map || moved) return;
+  let b = routeBounds ? L.latLngBounds(routeBounds.getSouthWest(), routeBounds.getNorthEast()) : null;
+  for (const c of list) b = b ? b.extend([c.lat, c.lon]) : L.latLngBounds([[c.lat, c.lon]]);
+  if (b) { prog = true; map.fitBounds(b, { padding: [24, 24], animate: false }); prog = false; }
 }
 export const onPinTap = (cb) => { pinCb = cb; };
 export const onRouteTap = (cb) => { routeCb = cb; };
