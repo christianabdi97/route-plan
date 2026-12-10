@@ -21,7 +21,7 @@ export function cumulativeKm(line) {
 export function pointToPolylineKm(pt, line) {
   const cum = cumulativeKm(line);
   const kx = R * Math.cos(rad(pt[1])) * (Math.PI / 180), ky = R * (Math.PI / 180);
-  let best = Infinity, bestAlong = 0;
+  let best = Infinity, bestAlong = 0, bestSeg = 0, bestSigned = 0;
   for (let i = 0; i < line.length - 1; i++) {
     const ax = (line[i][0] - pt[0]) * kx, ay = (line[i][1] - pt[1]) * ky;
     const bx = (line[i + 1][0] - pt[0]) * kx, by = (line[i + 1][1] - pt[1]) * ky;
@@ -31,9 +31,14 @@ export function pointToPolylineKm(pt, line) {
     t = Math.max(0, Math.min(1, t));
     const px = ax + t * dx, py = ay + t * dy;
     const d = Math.hypot(px, py);
-    if (d < best) { best = d; bestAlong = cum[i] + t * (cum[i + 1] - cum[i]); }
+    if (d < best) {
+      best = d; bestAlong = cum[i] + t * (cum[i + 1] - cum[i]); bestSeg = i;
+      // point relative to segment start is (-ax,-ay); cross > 0 means the point is LEFT of travel
+      const sl = Math.sqrt(len2);
+      bestSigned = sl ? (dx * -ay - dy * -ax) / sl : 0;
+    }
   }
-  return { distKm: best, alongKm: bestAlong };
+  return { distKm: best, alongKm: bestAlong, seg: bestSeg, signedKm: bestSigned };
 }
 
 // Douglas-Peucker (iterative). Keeps extra coordinates (elevation).

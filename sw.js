@@ -1,9 +1,9 @@
-// Service worker for EV Trip. Cache name rp-v3.
+// Service worker for EV Trip. Cache name rp-v4.
 // Precache: app shell, engine and UI modules, charger data, icons.
 // Same-origin GETs: network-first, caching only OK responses.
 // Cross-origin requests (map tiles, routing API, CDN) are not intercepted.
 
-const CACHE = 'rp-v3';
+const CACHE = 'rp-v4';
 
 // Paths are relative to the service worker scope (/route-plan/ on GitHub Pages).
 const PRECACHE = [

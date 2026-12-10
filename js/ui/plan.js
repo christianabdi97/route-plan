@@ -26,7 +26,7 @@ export async function render(el, ctx) {
   const drawFrom = () => {
     fromBox.replaceChildren();
     if (searchingFrom || !state.from) {
-      fromBox.append(placeSearch(ctx, { placeholder: 'Search a starting point', autofocus: searchingFrom,
+      fromBox.append(placeSearch(ctx, { placeholder: 'Search a starting point', fallback: 'Start', autofocus: searchingFrom,
         onPick: (p) => { state.from = p; searchingFrom = false; drawFrom(); } }));
       if (state.from || searchingFrom) fromBox.append(h('button', { class: 'text-btn', onclick: useGps }, 'Use current location'));
     } else {

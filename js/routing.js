@@ -24,14 +24,16 @@ async function one({ coords, avoidToll, key, fetchFn, id, label }) {
   const line = f.geometry.coordinates;
   const sum = f.properties.summary;
   let tollKm = 0;
+  const tollSegs = [];
   const tv = f.properties.extras?.tollways?.values || [];
   for (const [a, b, v] of tv) {
     if (v !== 1) continue;
+    tollSegs.push([a, b]);
     for (let i = a; i < b && i < line.length - 1; i++) tollKm += haversineKm(line[i], line[i + 1]);
   }
   const steps = [];
   for (const s of f.properties.segments || []) for (const st of s.steps || []) steps.push({ distance: st.distance, duration: st.duration, way_points: st.way_points });
-  return { id, label, line, km: sum.distance / 1000, driveMin: sum.duration / 60, tollKm, steps };
+  return { id, label, line, km: sum.distance / 1000, driveMin: sum.duration / 60, tollKm, tollSegs, steps };
 }
 
 export async function fetchRoutes({ from, to, via, key, fetch: fetchFn = globalThis.fetch }) {

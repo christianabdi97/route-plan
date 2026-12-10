@@ -18,7 +18,7 @@ export function parseCoords(text) {
     const m = t.match(p);
     if (m) {
       const lat = num(m[1]), lon = num(m[2]);
-      if (okLL(lat, lon)) return { lat, lon, label: `${lat.toFixed(4)}, ${lon.toFixed(4)}` };
+      if (okLL(lat, lon)) return { lat, lon, label: `${lat.toFixed(4)}, ${lon.toFixed(4)}`, coord: true };
     }
   }
   return null;

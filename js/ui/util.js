@@ -108,11 +108,11 @@ export function getPosition() {
 }
 
 // Search field with a results list. onPick({lat, lon, label}).
-export function placeSearch(ctx, { placeholder, value = '', onPick, autofocus }) {
+export function placeSearch(ctx, { placeholder, value = '', onPick, autofocus, fallback = 'Destination' }) {
   const input = h('input', { class: 'field', type: 'search', placeholder, value, autocomplete: 'off', autocapitalize: 'off', spellcheck: 'false', 'aria-label': placeholder });
   const list = h('div', { class: 'results', role: 'listbox' });
   let seq = 0;
-  const row = (title, sub, p) => h('button', { class: 'result', type: 'button', onclick: () => { list.replaceChildren(); onPick(p); } }, h('span', {}, title), sub ? h('small', {}, sub) : null);
+  const row = (title, sub, p) => h('button', { class: 'result', type: 'button', onclick: () => { list.replaceChildren(); onPick(p.coord ? { ...p, label: fallback } : p); } }, h('span', {}, title), sub ? h('small', {}, sub) : null);
   const msg = (t) => list.replaceChildren(h('div', { class: 'note' }, t));
   const run = debounce(async () => {
     const text = input.value.trim();

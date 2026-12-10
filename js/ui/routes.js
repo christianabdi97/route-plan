@@ -45,7 +45,7 @@ export async function render(el, ctx) {
       via.replaceChildren();
       if (state.via && !open) via.append(h('div', { class: 'row' }, h('span', { class: 'val-line' }, `Via ${short(state.via)}`),
         h('button', { class: 'text-btn accent', onclick: async () => { state.via = null; await refetch(); } }, 'Remove')));
-      else if (open) via.append(placeSearch(ctx, { placeholder: 'Place to pass through', autofocus: true, onPick: async (p) => { state.via = p; await refetch(); } }));
+      else if (open) via.append(placeSearch(ctx, { placeholder: 'Place to pass through', fallback: 'Via point', autofocus: true, onPick: async (p) => { state.via = p; await refetch(); } }));
       else via.append(h('button', { class: 'text-btn accent', onclick: () => drawVia(true) }, 'Add a place to pass through'));
     };
     drawVia(false);

@@ -128,9 +128,16 @@ function dpSuggest(cx, cands, minGain = 0.1) {
 export function suggest(opts) {
   const cx = ctxOf(opts);
   const all = [...opts.candidates].sort((a, b) => a.alongKm - b.alongKm);
-  const pref = all.filter((c) => kwOf(c, cx.o.car) >= cx.o.preferKw);
-  let r = dpSuggest(cx, pref);
-  if (!r && pref.length < all.length) r = dpSuggest(cx, all);
+  const isPref = (c) => kwOf(c, cx.o.car) >= cx.o.preferKw;
+  // Tiers: on-toll+fast, on-toll any, then allow off-toll (fast first, then any).
+  const tiers = [all.filter((c) => isPref(c) && !c.offToll), all.filter((c) => !c.offToll), all.filter(isPref), all];
+  let r = null, prevLen = -1;
+  for (const t of tiers) {
+    if (t.length === prevLen) continue;
+    prevLen = t.length;
+    r = dpSuggest(cx, t);
+    if (r) break;
+  }
   if (!r) r = dpSuggest(cx, all, 0); // last resort: allow short top-ups
   return r ? attach(r, cx) : infeasible(cx, all);
 }
