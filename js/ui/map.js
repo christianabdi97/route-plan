@@ -5,12 +5,10 @@ const css = (v) => getComputedStyle(document.documentElement).getPropertyValue(v
 
 export function createMap(el) {
   map = null;
-  if (!globalThis.L) { el.classList.add('nomap'); el.textContent = 'Map unavailable offline'; return null; }
+  if (!globalThis.L || !L.maplibreGL || !globalThis.maplibregl) { el.classList.add('nomap'); el.textContent = 'Map unavailable offline'; return null; }
   map = L.map(el, { zoomControl: false, attributionControl: true }).setView([-6.9, 108.5], 7);
-  L.tileLayer(`https://{s}.basemaps.cartocdn.com/${dark() ? 'dark_all' : 'light_all'}/{z}/{x}/{y}{r}.png`, {
-    maxZoom: 19, subdomains: 'abcd',
-    attribution: '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> &copy; <a href="https://carto.com/attributions">CARTO</a>',
-  }).addTo(map);
+  L.maplibreGL({ style: 'https://tiles.openfreemap.org/styles/positron', attribution: '&copy; OpenMapTiles &copy; OpenStreetMap contributors &middot; OpenFreeMap' }).addTo(map);
+  el.classList.toggle('dark-tiles', dark());
   routeLayer = L.layerGroup().addTo(map);
   pinLayer = L.layerGroup().addTo(map);
   setTimeout(() => map && map.invalidateSize(), 0);
