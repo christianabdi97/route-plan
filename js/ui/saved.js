@@ -1,4 +1,5 @@
 import { listTrips, deleteTrip } from '../store.js';
+import { esc } from '../esc.js';
 
 const CSS = `
 .b-sv{padding:0 24px 40px;max-width:480px;margin:0 auto;color:var(--ink)}
@@ -24,10 +25,6 @@ function ensureStyle() {
   s.id = 'b-saved-style';
   s.textContent = CSS;
   document.head.appendChild(s);
-}
-
-function esc(s) {
-  return String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
 }
 
 function placeName(p) {

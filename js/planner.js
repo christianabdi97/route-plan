@@ -38,7 +38,7 @@ const r4 = (x) => Math.round(x * 10000) / 10000;
 function buildResult(cx, stopsRaw, extra = {}) {
   // stopsRaw: [{c, arriveSoc, departSoc}] in order
   const { o, L, driveMin } = cx;
-  let extraMin = 0, chargeTotal = 0, prev = 0;
+  let extraMin = 0, chargeTotal = 0;
   const stops = [];
   let soc = o.startSoc, lastKm = 0;
   for (const s of stopsRaw) {
@@ -49,7 +49,7 @@ function buildResult(cx, stopsRaw, extra = {}) {
     extraMin += s.c.detourMin + cm;
     chargeTotal += cm;
     stops.push({ id: s.c.id, name: s.c.name, alongKm: s.c.alongKm, arriveSoc: r4(s.arriveSoc), departSoc: r4(s.departSoc), chargeMin: cm, etaMin: eta, departMin: dep, kw });
-    soc = s.departSoc; lastKm = s.c.alongKm; prev++;
+    soc = s.departSoc; lastKm = s.c.alongKm;
   }
   const arriveSoc = soc - cx.dSoc(lastKm, L);
   return { stops, arriveSoc: r4(arriveSoc), totalMin: driveMin(0, L) + extraMin, chargeMin: chargeTotal, km: L, ...extra };
@@ -146,7 +146,7 @@ export function evaluate(opts, pickedIds) {
   const cx = ctxOf(opts);
   const { o, L, dSoc, driveMin, kmAt } = cx;
   const byId = new Map(opts.candidates.map((c) => [c.id, c]));
-  const picks = pickedIds.map((id) => byId.get(id)).filter(Boolean).sort((a, b) => a.alongKm - b.alongKm);
+  const picks = [...new Set(pickedIds)].map((id) => byId.get(id)).filter(Boolean).sort((a, b) => a.alongKm - b.alongKm);
   const warnings = [];
   // Forward Pareto DP over picks: states {soc(depart), t, back}
   let states = [{ soc: o.startSoc, t: 0, back: null, km: 0 }];
@@ -193,7 +193,7 @@ export function evaluate(opts, pickedIds) {
     const arrEnd = soc - dSoc(km, L);
     if (arrEnd < o.minArrivalSoc - EPS) {
       warnings.push(`You'd reach the destination with ${Math.max(0, Math.round(arrEnd * 100))}%`);
-      if (arrEnd < o.minChargerSoc - EPS || true) warnings.push(`Add a stop before km ${Math.round(kmAt(km, soc, o.minArrivalSoc))}`);
+      warnings.push(`Add a stop before km ${Math.round(kmAt(km, soc, o.minArrivalSoc))}`);
     }
   }
   const res = buildResult(cx, raw, { feasible });

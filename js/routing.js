@@ -2,6 +2,9 @@ import { haversineKm } from './geo.js';
 
 const URL_ORS = 'https://api.heigit.org/openrouteservice/v2/directions/driving-car/geojson';
 
+// Replace the key in a message; an empty key must not split every character.
+const scrub = (s, key) => (key ? String(s).split(key).join('***') : String(s));
+
 async function one({ coords, avoidToll, key, fetchFn, id, label }) {
   const body = { coordinates: coords, elevation: true, extra_info: ['tollways'], instructions: true };
   if (avoidToll) body.options = { avoid_features: ['tollways'] };
@@ -14,9 +17,9 @@ async function one({ coords, avoidToll, key, fetchFn, id, label }) {
     });
     text = await res.text();
   } catch (e) {
-    throw new Error(`ORS request failed: ${String(e.message || e).split(key).join('***')}`);
+    throw new Error(`ORS request failed: ${scrub(e.message || e, key)}`);
   }
-  if (!res.ok) throw new Error(`ORS ${res.status}: ${String(text).split(key).join('***').slice(0, 200)}`);
+  if (!res.ok) throw new Error(`ORS ${res.status}: ${scrub(text, key).slice(0, 200)}`);
   let j;
   try { j = JSON.parse(text); } catch { throw new Error('ORS returned invalid JSON'); }
   const f = j.features && j.features[0];

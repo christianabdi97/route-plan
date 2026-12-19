@@ -1,9 +1,9 @@
+import { esc } from '../esc.js';
 import { h, icons, pct, dur, short, topbar, loadTrip, evaluate } from './util.js';
 import { createMap, showRoutes, showChargers, fitVisible, onPinTap, resizeMap } from './map.js';
 
 const KEY = 'rp.stopsFilters';
 const CHIPS = [['battery', 'Battery'], ['fast', 'Fast 50+ kW'], ['rest', 'Rest areas'], ['fav', 'Favourites']];
-const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
 const loadF = () => { try { return { ...JSON.parse(localStorage.getItem(KEY) || '{}') }; } catch { return {}; } };
 const saveF = (f) => { try { localStorage.setItem(KEY, JSON.stringify(f)); } catch { /* memory only */ } };
 const isRest = (c) => !!c.restArea || /rest\s*area/i.test(c.name || '');

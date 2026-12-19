@@ -20,7 +20,8 @@
 <script src="https://unpkg.com/@maplibre/maplibre-gl-leaflet@0.0.22/leaflet-maplibre-gl.js" defer></script>
 </head>
 <body>
-<main id="view" aria-live="polite"></main>
+<main id="view"></main>
+<div id="status" class="sr-only" role="status" aria-live="polite"></div>
 <script type="module" src="js/app.js"></script>
 <script>if('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js')</script>
 </body>

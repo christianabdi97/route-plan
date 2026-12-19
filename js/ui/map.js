@@ -9,6 +9,13 @@ export function createMap(el) {
   map = L.map(el, { zoomControl: false, attributionControl: true }).setView([-6.9, 108.5], 7);
   L.maplibreGL({ style: 'https://tiles.openfreemap.org/styles/positron', attribution: '&copy; OpenMapTiles &copy; OpenStreetMap contributors &middot; OpenFreeMap' }).addTo(map);
   el.classList.toggle('dark-tiles', dark());
+  if (navigator.onLine === false) {
+    const n = document.createElement('div');
+    n.className = 'note';
+    n.style.cssText = 'position:absolute;left:0;right:0;top:0;z-index:1000;text-align:center;background:var(--bg)';
+    n.textContent = 'Offline: map tiles are not available.';
+    el.append(n);
+  }
   moved = false; routeBounds = null;
   map.on('movestart', () => { if (!prog) moved = true; });
   routeLayer = L.layerGroup().addTo(map);

@@ -1,9 +1,24 @@
-// Service worker for EV Trip. Cache name rp-v5.
+// Service worker for EV Trip. Cache name rp-v7.
 // Precache: app shell, engine and UI modules, charger data, icons.
-// Same-origin GETs: network-first, caching only OK responses.
-// Cross-origin requests (map tiles, routing API, CDN) are not intercepted.
+// Same-origin GETs: network-first (4 s timeout, then cache), caching only OK responses.
+// CDN files (Leaflet, MapLibre, fonts): runtime cache, network-first; opaque responses are kept.
+// Map tiles and the routing API are NOT intercepted or cached (provider terms).
 
-const CACHE = 'rp-v5';
+const CACHE = 'rp-v7';
+const NETWORK_TIMEOUT_MS = 4000;
+// Hosts whose library, style and font files are cached at runtime. Tiles live on other hosts.
+const CDN_HOSTS = ['cdnjs.cloudflare.com', 'unpkg.com', 'fonts.googleapis.com', 'fonts.gstatic.com'];
+
+// fetch() that rejects after ms, so a slow network falls back to the cache.
+function fetchWithTimeout(req, ms) {
+  return new Promise((resolve, reject) => {
+    const t = setTimeout(() => reject(new Error('timeout')), ms);
+    fetch(req).then(
+      (r) => { clearTimeout(t); resolve(r); },
+      (e) => { clearTimeout(t); reject(e); },
+    );
+  });
+}
 
 // Paths are relative to the service worker scope (/route-plan/ on GitHub Pages).
 const PRECACHE = [
@@ -18,6 +33,7 @@ const PRECACHE = [
   'js/corridor.js',
   'js/energy.js',
   'js/geo.js',
+  'js/esc.js',
   'js/maps.js',
   'js/planner.js',
   'js/routing.js',
@@ -71,19 +87,21 @@ self.addEventListener('fetch', (event) => {
   const req = event.request;
   if (req.method !== 'GET') return;
   const url = new URL(req.url);
-  if (url.origin !== self.location.origin) return; // leave API, tiles and CDN alone
+  const same = url.origin === self.location.origin;
+  if (!same && !CDN_HOSTS.includes(url.hostname)) return; // API and map tiles: leave alone
 
   event.respondWith(
     (async () => {
       const cache = await caches.open(CACHE);
       try {
-        const res = await fetch(req);
-        if (res.ok && res.type === 'basic') await cache.put(req, res.clone());
+        const res = await fetchWithTimeout(req, NETWORK_TIMEOUT_MS);
+        // Same-origin: OK basic responses. CDN: OK or opaque (no-cors script/style/font loads).
+        if (same ? res.ok && res.type === 'basic' : res.ok || res.type === 'opaque') await cache.put(req, res.clone());
         return res;
       } catch {
         const hit =
           (await cache.match(req)) ??
-          (req.mode === 'navigate' ? await cache.match(new URL('index.html', self.registration.scope)) : undefined);
+          (same && req.mode === 'navigate' ? await cache.match(new URL('index.html', self.registration.scope)) : undefined);
         return hit ?? Response.error();
       }
     })(),

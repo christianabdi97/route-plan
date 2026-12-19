@@ -1,6 +1,6 @@
 # Phase 1 spec: planner engine and routing (binding)
 
-All code is plain ES modules in `js/`, with no build step and no dependencies. It runs in the browser and in Node 22. Tests use `node --test tests/`. No UI in this phase.
+All code is plain ES modules in `js/`, with no build step and no dependencies. It runs in the browser and in Node 22. Tests run with `node --test` (not `node --test tests/`, which fails on Node 22). No UI in this phase.
 
 ## Files and ownership
 | File | Exports |
@@ -8,8 +8,8 @@ All code is plain ES modules in `js/`, with no build step and no dependencies. I
 | `js/car.js` | `CHERY_Q`, `chargeMinutes(car, fromSoc, toSoc, stationKw)`, `kwhPerKm(car, speedKmh)` |
 | `js/geo.js` | `haversineKm`, `pointToPolylineKm(pt, line)` → `{distKm, alongKm}`, `simplify(line, tolKm)` |
 | `js/energy.js` | `routeProfile(route, car)` → cumulative arrays `{km[], kwh[], min[]}` sampled per route vertex |
-| `js/corridor.js` | `chargersAlong(route, chargers, {maxOffKm:3, dcOnly:true, minKw:0})` → sorted by `alongKm`, each with `{...charger, alongKm, offKm, detourMin}` |
-| `js/planner.js` | `suggest(opts)`, `evaluate(opts, pickedIds)`, `backupFor(stop, candidates, plan)` |
+| `js/corridor.js` | `chargersAlong(route, chargers, {maxOffKm:3, dcOnly:true, minKw:0})` → sorted by `alongKm`, each with `{...charger, alongKm, offKm, detourMin, onToll, offToll, side, sideUncertain?}`. Rest areas on the opposite carriageway are dropped; non-rest-area chargers on a toll segment are `offToll` with a detour of at least 15 min. Also exports `parseKmName`. |
+| `js/planner.js` | `suggest(opts)`, `evaluate(opts, pickedIds)` (duplicate ids are ignored), `backupFor(stop, candidates, plan, opts?)` |
 | `js/routing.js` | `fetchRoutes({from, to, via, key, fetch})` → up to 2 routes: `fastest` and `noToll` (drop noToll if it is within 3% of fastest's distance) |
 | `js/maps.js` | `googleMapsUrl(origin, dest, stops)` |
 
@@ -31,7 +31,7 @@ Coordinates are `[lon, lat]` (GeoJSON order) internally. SoC values are fraction
 - Body: `{coordinates, elevation:true, extra_info:["tollways"], instructions:true}`. For the no-toll route, add `options:{avoid_features:["tollways"]}`.
 - `via`: an optional `[lon,lat]` inserted between start and end.
 - Hosted ORS refuses `alternative_routes` above 100 km. Do NOT use it.
-- Normalise each route to `{id, label, line:[[lon,lat,ele]], km, driveMin, tollKm, steps}`. Labels are "Toll roads" and "No toll".
+- Normalise each route to `{id, label, line:[[lon,lat,ele]], km, driveMin, tollKm, tollSegs, steps}`. `tollSegs` is `[[fromVertex, toVertex], ...]` for toll stretches. Labels are "Toll roads" and "No toll".
 - `fetch` is injected so tests can mock it. Never log the key.
 
 ## Planner
@@ -43,7 +43,8 @@ Coordinates are `[lon, lat]` (GeoJSON order) internally. SoC values are fraction
 - Hard constraints:
   - Never arrive anywhere below `minChargerSoc`.
   - Arrive at the destination with at least `minArrivalSoc`.
-  - Never charge above `maxChargeSoc`.
+  - Every stop adds a hidden `stopPenaltyMin` (10 min in `CHERY_Q`) in `suggest` only; it is never displayed.
+- Never charge above `maxChargeSoc`.
 - Candidates under `preferKw` are used only if there is no feasible plan without them.
 - Returns `{feasible, stops:[{id, name, alongKm, arriveSoc, departSoc, chargeMin, etaMin, departMin, kw}], arriveSoc, totalMin, chargeMin, km}`.
 - If there is no feasible plan, return `feasible:false` with `reason` and the `alongKm` where the battery would fall below the minimum.

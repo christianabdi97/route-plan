@@ -1,3 +1,4 @@
+import { esc } from '../esc.js';
 import {
   loadChargers, getNote, setNote, isFav, toggleFav, report, getReport, isReported,
 } from '../store.js';
@@ -45,10 +46,6 @@ function ensureStyle() {
   s.id = 'b-charger-style';
   s.textContent = CSS;
   document.head.appendChild(s);
-}
-
-function esc(s) {
-  return String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
 }
 
 function haversineKm(lat1, lon1, lat2, lon2) {

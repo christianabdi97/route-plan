@@ -100,11 +100,11 @@ Everything lives in localStorage with the `rp.` prefix. Every access is wrapped 
 - **#saved:** a list of saved trips (From → To, date, stops). Tapping one restores it into state and goes to `#trip` (it re-runs routing). Swipe or long-press is not needed; just a "Delete" text button.
 - **PWA:**
   - `manifest.webmanifest`: name "EV Trip", start_url "./", display standalone, theme colours.
-  - `sw.js`: precache the app shell plus `data/chargers.json`; network-first for API calls; never cache `api.heigit.org` responses that contain errors.
+  - `sw.js`: precache the app shell plus `data/chargers.json`; same-origin GETs are network-first (4 s timeout, then cache; only OK basic responses are cached); CDN hosts (Leaflet, MapLibre, fonts) are runtime-cached too, opaque responses allowed; the ORS API and map tiles are never intercepted or cached. Bump `CACHE` in `sw.js` whenever shipped files change.
   - Register it from `index.html`. A owns that file, so B gives A the one-line snippet, or A adds `navigator.serviceWorker.register('sw.js')`.
 
 ## Geocode (`js/geocode.js`, A)
-- Search with `GET https://api.heigit.org/openrouteservice/geocode/autocomplete?text=…&boundary.country=ID&size=6` and an `Authorization` header. **Verify that this path works.** If it doesn't, try `/geocode/search`.
+- Search with `GET https://api.heigit.org/pelias/v1/autocomplete?text=…&boundary.country=ID&size=6` and an `Authorization` header. The older `/openrouteservice/geocode/...` path returns 404 on this host; this Pelias path is the verified one.
 - Debounce 300ms. Results show label and region.
 - Also accept a typed "lat, lon" or a pasted Google Maps link containing `@lat,lon` or `q=lat,lon`.
 

@@ -54,6 +54,16 @@ function readJson(key, fallback) {
   }
 }
 
+function readList(key) {
+  const v = readJson(key, []);
+  return Array.isArray(v) ? v : [];
+}
+
+function readMap(key) {
+  const v = readJson(key, {});
+  return v && typeof v === 'object' && !Array.isArray(v) ? v : {};
+}
+
 function writeJson(key, value) {
   rawSet(key, JSON.stringify(value));
 }
@@ -61,7 +71,7 @@ function writeJson(key, value) {
 // ---- settings ----
 
 export function getSettings() {
-  return { ...DEFAULTS, ...readJson('settings', {}) };
+  return { ...DEFAULTS, ...readMap('settings') };
 }
 
 export function setSettings(patch = {}) {
@@ -73,7 +83,7 @@ export function setSettings(patch = {}) {
 // ---- notes: { [id]: {text, date} } ----
 
 function notesMap() {
-  return readJson('notes', {});
+  return readMap('notes');
 }
 
 export function getNote(id) {
@@ -97,8 +107,7 @@ export function setNote(id, text) {
 // ---- favourites: array of ids ----
 
 function favList() {
-  const v = readJson('favs', []);
-  return Array.isArray(v) ? v : [];
+  return readList('favs');
 }
 
 export function isFav(id) {
@@ -117,13 +126,13 @@ export function toggleFav(id) {
 // ---- reports: { [id]: {kind, at} }, valid for 24h ----
 
 export function report(id, kind) {
-  const all = readJson('reports', {});
+  const all = readMap('reports');
   all[id] = { kind: kind === 'busy' ? 'busy' : 'broken', at: Date.now() };
   writeJson('reports', all);
 }
 
 export function getReport(id) {
-  const r = readJson('reports', {})[id];
+  const r = readMap('reports')[id];
   if (!r || Date.now() - r.at >= DAY_MS) return null;
   return r;
 }
@@ -135,13 +144,11 @@ export function isReported(id) {
 // ---- saved trips: [{id, savedAt, from, to, via, routeId, picks, startSoc}] ----
 
 export function listTrips() {
-  const v = readJson('trips', []);
-  const list = Array.isArray(v) ? v : [];
-  return list.slice().sort((a, b) => (b.savedAt ?? 0) - (a.savedAt ?? 0));
+  return readList('trips').slice().sort((a, b) => (b.savedAt ?? 0) - (a.savedAt ?? 0));
 }
 
 export function saveTrip(trip) {
-  const list = readJson('trips', []).filter((t) => t && t.id !== trip?.id);
+  const list = readList('trips').filter((t) => t && t.id !== trip?.id);
   const saved = {
     ...trip,
     id: trip?.id ?? `t${Date.now().toString(36)}${Math.random().toString(36).slice(2, 6)}`,
@@ -153,7 +160,7 @@ export function saveTrip(trip) {
 }
 
 export function deleteTrip(id) {
-  const list = readJson('trips', []).filter((t) => t && t.id !== id);
+  const list = readList('trips').filter((t) => t && t.id !== id);
   writeJson('trips', list);
 }
 
